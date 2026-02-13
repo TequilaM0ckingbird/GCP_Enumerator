@@ -1,0 +1,7 @@
+# --- gcp-auditor: local cache + results (never commit) ---
+**/.gcp-auditor-cache/
+**/snapshot.json
+**/results.json
+**/*.cache
+**/*.snapshot
+**/*.bak

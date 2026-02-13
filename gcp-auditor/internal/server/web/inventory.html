@@ -1,0 +1,201 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>GCP Auditor - Inventory</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/app.css" />
+  <style>
+    .invWrap { max-width: 1280px; margin: 0 auto; padding: 18px; }
+    .invTop { display:flex; align-items:center; justify-content:space-between; gap: 12px; margin-bottom: 12px; }
+    .invTop h1 { margin: 0; font-size: 20px; }
+    .invTop .sub { opacity: .8; font-size: 12px; }
+    .invFilters { display:flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 10px 0 16px; }
+    .invFilters .field { min-width: 240px; }
+    .invFilters label { display:block; font-size: 12px; opacity: .85; margin-bottom: 6px; }
+    .invFilters select, .invFilters input { width: 100%; }
+    .invActions { display:flex; gap: 10px; align-items:center; }
+    .invActions .btnSecondary { text-decoration: none; }
+
+    /* Expandable JSON row */
+    .caretBtn {
+      cursor: pointer;
+      user-select: none;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05);
+    }
+    .caretBtn:hover { background: rgba(255,255,255,0.10); }
+    tr.jsonRow td { padding: 0; }
+    .jsonBox {
+      padding: 12px 14px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: rgba(0,0,0,0.18);
+    }
+    .jsonBox pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      max-height: 520px;
+      overflow: auto;
+    }
+
+    /* Make the table feel less cramped */
+    table#invTbl th, table#invTbl td { vertical-align: top; }
+    .pill {
+      display:inline-block; padding: 2px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.10);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="invWrap">
+    <div class="invTop">
+      <div>
+        <h1>Inventory</h1>
+        <div class="sub">Everything pulled, not just findings. Uses cached module results when available.</div>
+      </div>
+      <div class="invActions">
+        <a class="btnSecondary" href="/">Back to Findings</a>
+        <button id="invRefresh" class="btnSecondary">Refresh</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="invFilters">
+        <div class="field">
+          <label>Kind</label> <span class="help" data-tip="Command group for the collected data. This is derived from the gcloud command that produced the JSON.">?</span>
+          <select id="invKind"></select>
+        </div>
+        <div class="field">
+          <label>Project</label> <span class="help" data-tip="Project inferred from --project, resource selfLink, or embedded fields. Unknown means we could not reliably infer it.">?</span>
+          <select id="invProject"></select>
+        </div>
+        <div class="field">
+          <label>Location</label> <span class="help" data-tip="Region/zone/global inferred from the resource location (zone/region), or selfLink. Used for filtering.">?</span>
+          <select id="invLocation"></select>
+        </div>
+        <div class="field" style="min-width: 320px;">
+          <label>Search (name/type/json)</label> <span class="help" data-tip="Searches across resource name/type and JSON content.">?</span>
+          <input id="invSearch" placeholder="bucket name, roles/owner, firewall, …" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="cardHeader">
+        <h2 style="margin:0;">Items</h2>
+        <div id="invCounts" class="counts"></div>
+      </div>
+
+      <table id="invTbl">
+        <thead>
+          <tr>
+            <th style="width:48px;">View</th>
+            <th>Kind</th>
+            <th>Project</th>
+            <th>Location</th>
+            <th>Resource</th>
+            <th>Date Cached</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="/inventory.js"></script>
+
+<script>
+/* tooltipV2_inventory: body-level tooltip so it never clips */
+(function tooltipV2_inventory(){
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  let tip = null;
+  let active = null;
+  let lastX = 0, lastY = 0;
+
+  function ensureTip(){
+    if (tip) return tip;
+    tip = document.createElement("div");
+    tip.className = "gcpTipV2";
+    tip.style.position = "fixed";
+    tip.style.left = "0px";
+    tip.style.top = "0px";
+    tip.style.zIndex = "99999";
+    tip.style.pointerEvents = "none";
+    tip.style.display = "none";
+    document.body.appendChild(tip);
+    return tip;
+  }
+
+  function showFor(el, x, y){
+    const t = ensureTip();
+    const text = (el && el.getAttribute) ? (el.getAttribute("data-tip") || "") : "";
+    if (!text) return hide();
+    active = el;
+    t.textContent = text;
+    t.style.display = "block";
+
+    // Measure after content set
+    const pad = 12;
+    const gap = 10;
+    const vw = window.innerWidth || document.documentElement.clientWidth;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+
+    // Default position: right + slightly down from cursor
+    const rect = t.getBoundingClientRect();
+    let tx = x + gap;
+    let ty = y + gap;
+
+    // Clamp into viewport
+    tx = clamp(tx, pad, vw - rect.width - pad);
+    ty = clamp(ty, pad, vh - rect.height - pad);
+
+    t.style.left = tx + "px";
+    t.style.top = ty + "px";
+  }
+
+  function hide(){
+    if (!tip) return;
+    tip.style.display = "none";
+    tip.textContent = "";
+    active = null;
+  }
+
+  // Use capture so it works even inside other handlers
+  document.addEventListener("mousemove", function(ev){
+    lastX = ev.clientX; lastY = ev.clientY;
+    if (!active) return;
+    showFor(active, lastX, lastY);
+  }, true);
+
+  document.addEventListener("mouseover", function(ev){
+    const el = ev.target && ev.target.closest ? ev.target.closest("[data-tip]") : null;
+    if (!el) return;
+    showFor(el, ev.clientX, ev.clientY);
+  }, true);
+
+  document.addEventListener("mouseout", function(ev){
+    const el = ev.target && ev.target.closest ? ev.target.closest("[data-tip]") : null;
+    if (!el) return;
+    // Only hide if leaving the active element (or its children)
+    if (active && (el === active)) hide();
+  }, true);
+
+  document.addEventListener("scroll", function(){ if (active) showFor(active, lastX, lastY); }, true);
+  window.addEventListener("resize", function(){ if (active) showFor(active, lastX, lastY); });
+})();
+</script>
+
+  <script src="/app.js"></script>
+</body>
+</html>

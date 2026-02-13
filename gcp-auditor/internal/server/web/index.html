@@ -1,0 +1,283 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>GCP Auditor</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1>GCP Auditor</h1>
+        <div class="sub">Local UI for gcloud-powered auditing and attack paths</div>
+      </div>
+
+      <div class="status">
+        
+          
+          <a id="inventoryLink" class="btnSecondary" href="/inventory">Inventory</a>
+<div id="loading" class="loading hidden" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <div class="loadingText" id="loadingText">Running</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="card">
+
+      <!-- Scope -->
+      <div class="labelRow">
+        <label>Scope</label>
+        <span class="help" data-tip="Choose what you want to scan. Projects lets you pick individual projects. Folder/Org discovers projects underneath.">?</span>
+      </div>
+
+      <div class="radioRow">
+        <label class="radio"><input type="radio" name="scopeMode" value="projects" checked /> Projects</label>
+        <label class="radio"><input type="radio" name="scopeMode" value="folder" /> Folder</label>
+        <label class="radio"><input type="radio" name="scopeMode" value="org" /> Org</label>
+      </div>
+
+      <!-- Hidden fields used by /api/start body -->
+      <input id="projects" class="hidden" />
+      <input id="folder" class="hidden" />
+      <input id="org" class="hidden" />
+
+      <!-- Projects picker -->
+      <div id="scope_projects" class="scopeBlock">
+        <div class="labelRow">
+          <label>Projects</label>
+          <span class="help" data-tip="Auto-discovered projects you can access. Search, select all/none, and hide sys-* noise.">?</span>
+        </div>
+
+        <div class="pickerControls">
+          <input id="projectSearch" class="pickerSearch" placeholder="Search projects…" />
+          <div class="pickerBtns">
+            <button id="projSelectAll" type="button" class="btnSecondary">Select all</button>
+            <button id="projSelectNone" type="button" class="btnSecondary">Select none</button>
+            <button id="projHideSys" type="button" class="btnSecondary">Hide sys-*</button>
+          </div>
+        </div>
+
+        <div id="projectList" class="pickerList" aria-label="Project list"></div>
+
+        <div class="hint">
+          Tip: your selection is written into the hidden Projects field as a comma-separated list for the backend.
+        </div>
+      </div>
+
+      <!-- Folder select -->
+      <div id="scope_folder" class="scopeBlock hidden">
+        <div class="labelRow">
+          <label>Folder</label>
+          <span class="help" data-tip="Pick a folder to discover projects underneath it.">?</span>
+        </div>
+        <select id="folderSelect"></select>
+      </div>
+
+      <!-- Org select -->
+      <div id="scope_org" class="scopeBlock hidden">
+        <div class="labelRow">
+          <label>Org</label>
+          <span class="help" data-tip="Pick an organization to discover projects underneath it.">?</span>
+        </div>
+        <select id="orgSelect"></select>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Main config -->
+      <div class="formGrid">
+        <div class="field">
+          <div class="labelRow">
+            <label>Timeout seconds</label>
+            <span class="help" data-tip="Per gcloud command timeout. If you hit timeouts, raise this or reduce scope.">?</span>
+          </div>
+          <input id="timeout" type="number" value="60" />
+        </div>
+
+        <div class="field">
+          <div class="labelRow">
+            <label>Retries</label>
+            <span class="help" data-tip="Retries for gcloud calls that fail or return empty output.">?</span>
+          </div>
+          <input id="retries" type="number" value="2" />
+        </div>
+
+        <div class="field">
+          <div class="labelRow">
+            <label>Cache mode</label>
+            <span class="help" data-tip="Use cache replays stored module results. Overwrite forces refresh. No cache always pulls live.">?</span>
+          </div>
+          <div class="radioRow">
+            <label class="radio"><input type="radio" name="cacheMode" value="use" checked /> Use cache</label>
+            <label class="radio"><input type="radio" name="cacheMode" value="overwrite" /> Overwrite cache</label>
+            <label class="radio"><input type="radio" name="cacheMode" value="off" /> No cache</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="labelRow">
+            <label>Cache TTL (minutes)</label>
+            <span class="help" data-tip="Cache entries older than this are treated as expired and refreshed (unless No cache).">?</span>
+          </div>
+          <input id="cacheTTL" type="number" value="60" />
+        </div>
+
+        <div class="field">
+          <div class="labelRow">
+            <label>Options</label>
+            <span class="help" data-tip="Slow modules take longer. Inherited is placeholder for future Cloud Asset rollups.">?</span>
+          </div>
+          <div class="checkRow">
+            <label class="check"><input type="checkbox" id="slow" /> Include slow modules</label>
+            <label class="check"><input type="checkbox" id="inherited" /> Include inherited (later: Cloud Asset)</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="labelRow">
+            <label>Results behavior</label>
+            <span class="help" data-tip="If unchecked, new runs append/merge results instead of wiping previous findings/inventory.">?</span>
+          </div>
+          <div class="checkRow">
+            <label class="check"><input type="checkbox" id="replaceResults" /> Replace existing results</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="labelRow">
+        <label>Modules</label>
+        <span class="help" data-tip="Pick what to run. Each module is independent so you can troubleshoot by turning things on/off.">?</span>
+      </div>
+
+      <div id="modules" class="modulesGrid"></div>
+
+      <div class="row actions">
+        <button id="run">Run</button>
+        <button id="cancel" class="btnSecondary" disabled>Cancel</button>
+        <a class="btnSecondary" href="/api/export.csv" target="_blank">Export CSV</a>
+      </div>
+
+      <div id="progressBox" class="progress hidden">
+        <div class="progressTitle">
+          Progress
+          <span class="help" data-tip="Shows what the tool is currently doing. Helpful for permissions/API-disabled troubleshooting.">?</span>
+        </div>
+        <div id="progressLast" class="progressLast"></div>
+        <pre id="progressLines" class="progressLines"></pre>
+      </div>
+
+      <div id="err" class="error hidden"></div>
+    </div>
+
+    <div class="tabsTop">
+      <button class="tabTop active" data-top="findings">Findings</button>
+<button class="tabTop" data-top="attack">Attack Paths</button>
+      <button class="tabTop" data-top="faq">FAQ</button>
+</div>
+
+    <section id="view_findings" class="view">
+      <div class="tabs">
+        <button class="tab active" data-tab="all">All</button>
+        <button class="tab" data-tab="compute">Compute</button>
+        <button class="tab" data-tab="iam">IAM</button>
+        <button class="tab" data-tab="buckets">Buckets</button>
+        <button class="tab" data-tab="sql">SQL</button>
+        <button class="tab" data-tab="encryption">Encryption</button>
+        <button class="tab" data-tab="toxic">Toxic</button>
+      </div>
+
+      <div class="card">
+        <div class="cardHeader">
+          <h2 id="findingsTitle">Findings</h2>
+          <div id="counts" class="counts"></div>
+        </div>
+
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Category</th>
+              <th>Issue</th>
+              <th>Resource</th>
+              <th>Status</th>
+              <th>Risk</th>
+              <th>Evidence</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view_inventory" class="view hidden">
+      <div class="card">
+        <div class="cardHeader">
+          <h2>Inventory</h2>
+          <div class="hint">Raw data pulled (even when it is not a finding)</div>
+        </div>
+        <div id="inventoryBody" class="inventoryBody">Inventory UI not wired yet.</div>
+      </div>
+    </section>
+
+    <section id="view_attack" class="view hidden">
+      <div class="card">
+        <div class="cardHeader">
+          <h2>Attack Paths</h2>
+          <div class="hint">Pick one toxic finding and see the shortest, readable chain</div>
+        </div>
+
+        <div class="attackControls">
+          <div class="row">
+            <div class="labelRow">
+              <label>Toxic finding</label>
+              <span class="help" data-tip="Focuses the graph on a single VM that was flagged as toxic.">?</span>
+            </div>
+            <select id="attackFocus"></select>
+          </div>
+
+          <div class="row">
+            <label class="check"><input type="checkbox" id="collapseRoles" checked /> Collapse roles into one Privileges box</label>
+            <span class="help" data-tip="Roles explode the node count. Collapsing keeps the path readable.">?</span>
+          </div>
+
+          <div class="row">
+            <div class="labelRow">
+              <label>Show</label>
+              <span class="help" data-tip="Only capabilities shows the chain that results in a capability node.">?</span>
+            </div>
+            <select id="attackFilter">
+              <option value="only_caps">Only capabilities</option>
+              <option value="all">All nodes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="attackLayout">
+          <div>
+            <div id="attackCanvas" class="attackCanvas"></div>
+          </div>
+          <div class="attackNarrative">
+            <div class="attackNarrativeTitle">Narrative</div>
+            <div id="attackNarrativeBody" class="attackNarrativeBody"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view_faq" class="view hidden">
+      <div class="card">
+        <h2>FAQ</h2>
+        <h3>What am I looking at?</h3>
+        <p>This runs read-only gcloud queries and converts them into findings and optional attack-path edges.</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

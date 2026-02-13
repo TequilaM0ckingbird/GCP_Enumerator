@@ -1,0 +1,344 @@
+
+/* ---------- TOOLTIP FIX (prevent clipping) ---------- */
+
+.tooltip {
+    position: fixed;          /* key change */
+    max-width: 420px;
+    background: #0e1624;
+    border: 1px solid #2a3a52;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #d7e6ff;
+    z-index: 999999;          /* ensure on top */
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    pointer-events: none;
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+.tooltip.hidden {
+    display: none;
+}
+
+
+/* -------- Tooltip v2: disable any old pseudo tooltip that clips inside panels -------- */
+.help[data-tip]::before,
+.help[data-tip]::after,
+[data-tip]::before,
+[data-tip]::after {
+  content: none !important;
+  display: none !important;
+}
+
+
+/* -------- Tooltip v2: body-level, never clipped -------- */
+.gcpTipV2 {
+  position: fixed;
+  max-width: 420px;
+  background: #0e1624;
+  border: 1px solid #2a3a52;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #d7e6ff;
+  z-index: 2147483647; /* above everything */
+  box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+  pointer-events: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+
+
+/* inventory topbar button */
+.topbar .status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+
+/* inventory link in topbar */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.topbar .status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Clickable resource links in findings table */
+.resLink { cursor: pointer; text-decoration: underline; }
+.resLink:hover { text-decoration: none; }
+
+/* ---------- Findings table polish ---------- */
+
+#tbl a.resLink {
+  color: #9cc6ff;
+  text-decoration: none;
+  font-weight: 600;
+}
+#tbl a.resLink:hover {
+  color: #c6ddff;
+  text-decoration: underline;
+}
+
+#tbl td[class^="risk-"] {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+#tbl td.risk-CRITICAL,
+#tbl td.risk-HIGH,
+#tbl td.risk-MEDIUM,
+#tbl td.risk-LOW,
+#tbl td.risk-INFO {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+
+#tbl td.risk-CRITICAL {
+  color: #ffd3d3;
+  background: rgba(220, 38, 38, 0.25);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+}
+#tbl td.risk-HIGH {
+  color: #ffe3c1;
+  background: rgba(234, 88, 12, 0.22);
+  border: 1px solid rgba(234, 88, 12, 0.32);
+}
+#tbl td.risk-MEDIUM {
+  color: #fff0c2;
+  background: rgba(202, 138, 4, 0.22);
+  border: 1px solid rgba(202, 138, 4, 0.32);
+}
+#tbl td.risk-LOW {
+  color: #d1fae5;
+  background: rgba(16, 185, 129, 0.20);
+  border: 1px solid rgba(16, 185, 129, 0.30);
+}
+#tbl td.risk-INFO {
+  color: #dbeafe;
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+}
+
+
+/* __RESLINK_STYLE_V1__ */
+/* Resource links: keep readable, not neon-blue everywhere */
+a.resLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  opacity: 0.95;
+}
+a.resLink:hover {
+  opacity: 1;
+  text-decoration-thickness: 2px;
+}
+
+/* Non-clickable resource text should look normal */
+.resText {
+  color: inherit;
+  opacity: 0.92;
+}
+
+/* =========================================================
+   Findings Filter + Sort Polish
+========================================================= */
+
+#ffBar {
+  margin: 14px 0 18px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+#ffBar input,
+#ffBar select {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  color: #dbe8ff;
+  font-size: 13px;
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+#ffBar input::placeholder {
+  color: rgba(219,232,255,0.4);
+}
+
+#ffBar input:focus,
+#ffBar select:focus {
+  border-color: rgba(90,160,255,0.6);
+  background: rgba(90,160,255,0.08);
+  box-shadow: 0 0 0 2px rgba(90,160,255,0.15);
+}
+
+#ffBar button {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.05);
+  color: #dbe8ff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+#ffBar button:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.15);
+}
+
+#tbl thead th.sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+#tbl thead th.sortable:hover {
+  color: #7fb2ff;
+}
+
+#tbl thead th .arrow {
+  margin-left: 6px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+#tbl thead th.sortable:hover .arrow {
+  opacity: 1;
+}
+
+/* Subtle row hover */
+#tbl tbody tr:hover {
+  background: rgba(255,255,255,0.03);
+}
+
+/* Make filter bar visually integrated */
+#ffBar {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+
+/* =========================================================
+   Custom Dropdown (for filter selects)
+   Replaces native <select> menus so colors are controllable
+========================================================= */
+
+.ffSelect {
+  position: relative;
+  min-width: 170px;
+}
+
+.ffSelect button.ffSelectBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  color: #dbe8ff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ffSelect button.ffSelectBtn:hover {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.12);
+}
+
+.ffSelect button.ffSelectBtn:focus {
+  outline: none;
+  border-color: rgba(90,160,255,0.6);
+  background: rgba(90,160,255,0.08);
+  box-shadow: 0 0 0 2px rgba(90,160,255,0.15);
+}
+
+.ffSelect .ffCaret {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid rgba(219,232,255,0.75);
+  opacity: 0.9;
+  transition: transform 120ms ease;
+}
+
+.ffSelect[data-open="1"] .ffCaret {
+  transform: rotate(180deg);
+}
+
+.ffSelect .ffMenu {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 99999;
+
+  width: 100%;
+  max-height: 260px;
+  overflow: auto;
+
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(10, 16, 26, 0.98);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+  padding: 6px;
+}
+
+.ffSelect[data-open="1"] .ffMenu {
+  display: block;
+}
+
+.ffOpt {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: rgba(219,232,255,0.88);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ffOpt:hover {
+  background: rgba(90,160,255,0.14);
+  color: rgba(235,245,255,0.98);
+}
+
+.ffOpt[aria-selected="true"] {
+  background: rgba(90,160,255,0.22);
+  color: rgba(235,245,255,1);
+  border: 1px solid rgba(90,160,255,0.25);
+}
+
+/* Hide the native selects but keep them in DOM for compatibility */
+#ffBar select.ffNativeHidden {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
